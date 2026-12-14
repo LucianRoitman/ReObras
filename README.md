@@ -27,28 +27,14 @@ La API local escucha en `http://localhost:3001`. Si no hay variables de Upstash,
 
 ## Publicación en Vercel
 
-La aplicación se publica como dos proyectos conectados al mismo repositorio de GitHub.
+El archivo `vercel.json` configura un proyecto Vercel con dos servicios: el frontend Vite y la API Express. Las rutas `/api/*` se dirigen al backend y el resto al frontend.
 
-Antes de importar el repositorio, subí el código actual a GitHub desde una terminal abierta en la carpeta `ReObras`:
+1. Importá `LucianRoitman/ReObras` en Vercel como un único proyecto y conservá la raíz `./` (no elijas `frontend` ni `backend` como raíz del proyecto).
+2. Si Vercel pide un **Application Preset**, elegí **Services**. Al detectar el `vercel.json`, debería mostrar `backend` (Express) y `frontend` (Vite), con las rutas ya preparadas.
+3. Agregá una base de datos Redis persistente desde **Storage / Marketplace** (Upstash Redis sirve). La conexión debe definir `KV_REST_API_URL` y `KV_REST_API_TOKEN` en el proyecto. Revisá el plan y cualquier condición de pago antes de aceptar.
+4. En las variables de entorno del proyecto, agregá `JWT_SECRET` con un valor aleatorio generado localmente. En PowerShell podés generarlo con `node -p "require('node:crypto').randomBytes(48).toString('hex')"`. Pegalo directamente en Vercel; no lo guardes en GitHub ni en una variable `VITE_*`.
+5. Desplegá el proyecto. La API y el frontend comparten el dominio, y el frontend llama a `/api` en ese mismo dominio, así que `VITE_API_BASE_URL` queda vacío.
 
-```powershell
-git add .
-git commit -m "Prepare ReObras for Vercel"
-git push origin main
-```
+Las variables de base de datos y `JWT_SECRET` deben estar disponibles para el servicio backend. Si Vercel aplica las variables a todo el proyecto, solo el backend las usa; Vite no incluye variables que no empiezan con `VITE_` en el código público.
 
-### 1. API
-
-1. En Vercel, importá el repositorio `LucianRoitman/ReObras` y elegí `backend` como **Root Directory**. Vercel detecta el servidor Express desde `src/server.js`.
-2. En **Storage**, conectá **Upstash for Redis** desde Marketplace al proyecto de la API. La integración agrega `KV_REST_API_URL` y `KV_REST_API_TOKEN`.
-3. En **Settings → Environment Variables**, agregá:
-   - `JWT_SECRET`: generá una clave privada con `node -p "require('node:crypto').randomBytes(48).toString('hex')"` y pegala en Vercel. No la guardes en GitHub ni en una variable `VITE_*`.
-4. Desplegá la API y anotá su dominio de producción.
-
-### 2. Frontend
-
-1. Creá otro proyecto en Vercel desde el mismo repositorio y elegí `frontend` como **Root Directory**.
-2. Agregá la variable `VITE_API_BASE_URL` con el dominio de la API, sin barra final, por ejemplo `https://reobras-api.vercel.app`.
-3. Desplegá el frontend. Copiá su dominio de producción, agregalo como `FRONTEND_ORIGIN` en las variables del proyecto de la API y redeployá la API.
-
-Después de desplegar, abrí el dominio del frontend desde el teléfono. Las cuentas locales no se migran: registrá una cuenta nueva en la versión publicada. No guardes secretos en el repositorio ni en variables `VITE_*`.
+Después del despliegue, abrí el dominio de producción desde el teléfono y registrá una cuenta nueva. Las cuentas del entorno local no se migran. La persistencia en producción requiere Redis; el disco local de una función de Vercel no se usa como base de datos.
