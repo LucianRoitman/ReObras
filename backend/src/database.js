@@ -86,4 +86,6 @@ async function writeDatabase(data) {
   fs.renameSync(temporaryPath, databasePath);
 }
 
-module.exports = { readDatabase, writeDatabase };
+module.exports = process.env.DATABASE_URL
+  ? require("./postgres")
+  : { readDatabase, writeDatabase };
